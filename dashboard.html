@@ -63,6 +63,17 @@ img.music-art{background:none}
 .sys-val.cool{color:#2ecc71}
 .sys-model{font-family:'Share Tech Mono',monospace;font-size:11px;color:#f4721a;margin-top:8px;padding:4px 8px;background:#1a0a00;border:1px solid #f4721a33;border-radius:3px;display:inline-block}
 
+/* Todo */
+.todo-section{margin-bottom:12px}
+.todo-section:last-child{margin-bottom:0}
+.todo-section-label{font-family:'Share Tech Mono',monospace;font-size:10px;color:#f4721a;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px}
+.todo-item{display:flex;gap:8px;padding:4px 0;border-bottom:1px solid #1a1a1a;font-size:13px;line-height:1.4}
+.todo-item:last-child{border-bottom:none}
+.todo-name{color:#ccc;font-weight:600;white-space:nowrap}
+.todo-detail{color:#555;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.todo-loading{color:#555;font-size:14px}
+.todo-columns{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+
 /* News */
 .news-item{padding:10px 0;border-bottom:1px solid #1a1a1a}
 .news-cat{font-family:'Share Tech Mono',monospace;font-size:10px;color:#f4721a88;letter-spacing:1px;text-transform:uppercase}
@@ -185,7 +196,13 @@ img.music-art{background:none}
     </div>
   </div>
 
-  <!-- 6. Headlines (live) -->
+  <!-- 6. To-Do (live) -->
+  <div class="card" id="todo-card" style="grid-column:span 2">
+    <div class="card-label">▸ To-Do</div>
+    <div id="todo-content"><div class="todo-loading">Loading...</div></div>
+  </div>
+
+  <!-- 7. Headlines (live) -->
   <div class="card" id="headlines-card">
     <div class="card-label">▸ Headlines</div>
     <div id="headlines-content"><div class="news-item"><div class="news-headline" style="color:#555">Loading...</div></div></div>
@@ -299,6 +316,41 @@ async function pollSubstacks() {
   ).join('');
 }
 
+// Todo
+async function pollTodo() {
+  const d = await fetchJSON('/api/todo');
+  const el = document.getElementById('todo-content');
+  if (!d) { el.innerHTML = '<div class="todo-loading">Unavailable</div>'; return; }
+
+  function renderItems(items, max) {
+    return items.slice(0, max || 10).map(i =>
+      '<div class="todo-item"><span class="todo-name">' + esc(i.name || i.title) + '</span>' +
+      '<span class="todo-detail">' + esc(i.next || i.detail || i.status || '') + '</span></div>'
+    ).join('');
+  }
+
+  let html = '<div class="todo-columns"><div>';
+  // Active projects
+  if (d.active && d.active.length) {
+    html += '<div class="todo-section"><div class="todo-section-label">📋 Active</div>' + renderItems(d.active, 8) + '</div>';
+  }
+  // Next actions
+  if (d.next_actions && d.next_actions.length) {
+    html += '<div class="todo-section"><div class="todo-section-label">⚡ Next Actions</div>' + renderItems(d.next_actions, 6) + '</div>';
+  }
+  html += '</div><div>';
+  // Waiting
+  if (d.waiting_on && d.waiting_on.length) {
+    html += '<div class="todo-section"><div class="todo-section-label">⏳ Waiting On</div>' + renderItems(d.waiting_on, 6) + '</div>';
+  }
+  // Blocked projects
+  if (d.waiting && d.waiting.length) {
+    html += '<div class="todo-section"><div class="todo-section-label">🔒 Blocked / Parked</div>' + renderItems(d.waiting, 6) + '</div>';
+  }
+  html += '</div></div>';
+  el.innerHTML = html;
+}
+
 // Petri
 async function pollPetri() {
   const d = await fetchJSON('/api/petri');
@@ -382,6 +434,7 @@ pollNowPlaying();
 pollHeadlines();
 pollSubstacks();
 pollPetri();
+pollTodo();
 
 setInterval(pollSystem, 30000);
 setInterval(pollTransport, 300000);
@@ -390,6 +443,7 @@ setInterval(pollNowPlaying, 15000);
 setInterval(pollHeadlines, 900000);   // 15 min
 setInterval(pollSubstacks, 1800000);  // 30 min
 setInterval(pollPetri, 3600000);      // 1 hour
+setInterval(pollTodo, 300000);        // 5 min
 </script>
 </body>
 </html>

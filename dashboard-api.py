@@ -276,6 +276,71 @@ def get_transport():
             result[name] = {"status": "...", "reason": ""}
     return result
 
+def get_todo():
+    """Parse GTD files into structured sections for the dashboard."""
+    todo_dir = CHROMECAST_DIR.parent / "todo"
+    cached = cache_get("todo", 300)
+    if cached is not None:
+        return cached
+
+    def read_file(name):
+        p = todo_dir / name
+        if not p.exists():
+            return []
+        lines = []
+        for line in p.read_text().splitlines():
+            line = line.strip()
+            if line.startswith("- [ ] **"):
+                # Extract title and rest
+                title = line.split("**")[1] if "**" in line else line
+                rest = line.split("**", 2)[-1].lstrip(" —-").strip() if line.count("**") >= 2 else ""
+                lines.append({"title": title, "detail": rest, "done": False})
+            elif line.startswith("### "):
+                heading = line[4:].strip()
+                lines.append({"heading": heading})
+        return lines
+
+    def read_projects():
+        p = todo_dir / "projects.md"
+        if not p.exists():
+            return []
+        projects = []
+        current = None
+        for line in p.read_text().splitlines():
+            line = line.strip()
+            if line.startswith("### "):
+                if current:
+                    projects.append(current)
+                name = line[4:].strip()
+                done = "✅" in name
+                current = {"name": name.replace(" ✅", ""), "done": done, "status": "", "next": ""}
+            elif current and line.startswith("- **Status:**"):
+                current["status"] = line.split(":**", 1)[-1].strip()
+            elif current and line.startswith("- **Next action:**"):
+                current["next"] = line.split(":**", 1)[-1].strip()
+        if current:
+            projects.append(current)
+        return projects
+
+    projects = read_projects()
+    next_actions = read_file("next-actions.md")
+    waiting = read_file("waiting-for.md")
+    someday = read_file("someday-maybe.md")
+
+    # Categorise projects
+    active = [p for p in projects if not p["done"] and "Active" in p.get("status", "")]
+    waiting_proj = [p for p in projects if not p["done"] and ("Wait" in p.get("status", "") or "On hold" in p.get("status", "") or "On Hold" in p.get("status", "") or "Parked" in p.get("status", "") or "Backlog" in p.get("status", "") or "Block" in p.get("status", ""))]
+
+    result = {
+        "active": [{"name": p["name"], "next": p["next"], "status": p["status"]} for p in active],
+        "waiting": [{"name": p["name"], "status": p["status"]} for p in waiting_proj],
+        "next_actions": [item for item in next_actions if "title" in item],
+        "waiting_on": [item for item in waiting if "title" in item and not item.get("done")],
+        "someday": [item for item in someday if "title" in item and not item.get("done")],
+    }
+    cache_set("todo", result)
+    return result
+
 def get_petri():
     conf_path = CHROMECAST_DIR.parent / "tidbyt" / "petri" / "today.conf"
     if not conf_path.exists():
@@ -334,6 +399,8 @@ class DashboardHandler(SimpleHTTPRequestHandler):
             self._json_response(get_uptime())
         elif self.path == "/api/petri":
             self._json_response(get_petri())
+        elif self.path == "/api/todo":
+            self._json_response(get_todo())
         else:
             super().do_GET()
 
