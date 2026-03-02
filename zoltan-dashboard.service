@@ -1,0 +1,14 @@
+[Unit]
+Description=Zoltan Dashboard API
+After=network.target
+
+[Service]
+Type=simple
+User=trevor
+WorkingDirectory=/home/trevor/.openclaw/workspace/chromecast
+ExecStart=/usr/bin/python3 /home/trevor/.openclaw/workspace/chromecast/dashboard-api.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

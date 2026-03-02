@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1920,height=1080">
+<title>Zoltan Control Surface</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0a0a;color:#e8e8e8;font-family:'Rajdhani',sans-serif;padding:24px;height:100vh;overflow:hidden}
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;grid-template-rows:auto 1fr 1fr;gap:16px;height:100%}
+.header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #f4721a33;padding-bottom:12px}
+.title{font-family:'Share Tech Mono',monospace;font-size:14px;color:#f4721a;letter-spacing:3px;text-transform:uppercase}
+.time{font-family:'Share Tech Mono',monospace;font-size:42px;color:#f4721a;font-weight:400}
+.date{font-family:'Share Tech Mono',monospace;font-size:14px;color:#666}
+.card{background:#111;border:1px solid #222;border-radius:4px;padding:16px;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:#f4721a}
+.card-label{font-family:'Share Tech Mono',monospace;font-size:10px;color:#f4721a88;letter-spacing:2px;text-transform:uppercase;margin-bottom:12px}
+
+/* Now Playing */
+.music-art{width:80px;height:80px;background:linear-gradient(135deg,#1a0a2e,#4a1942,#c13b73);border-radius:4px;float:left;margin-right:16px}
+.music-title{font-size:22px;font-weight:600;color:#e8e8e8;margin-top:4px}
+.music-artist{font-size:16px;color:#888;margin-top:2px}
+.music-album{font-size:13px;color:#555;margin-top:2px}
+.progress-bar{height:3px;background:#222;border-radius:2px;margin-top:16px;clear:both}
+.progress-fill{height:100%;width:65%;background:linear-gradient(90deg,#f4721a,#f4a03a);border-radius:2px}
+.music-time{display:flex;justify-content:space-between;font-family:'Share Tech Mono',monospace;font-size:11px;color:#555;margin-top:4px}
+
+/* Weather */
+.weather-temp{font-size:64px;font-weight:600;color:#e8e8e8;line-height:1}
+.weather-desc{font-size:16px;color:#888;margin-top:4px}
+.weather-details{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.weather-detail{font-family:'Share Tech Mono',monospace;font-size:12px;color:#555}
+.weather-detail span{color:#888}
+
+/* Petri */
+.petri-title{font-size:18px;color:#e8e8e8;font-style:italic;margin-bottom:12px}
+.petri-params{font-family:'Share Tech Mono',monospace;font-size:11px;color:#f4721a88;line-height:1.8}
+.petri-viz{display:flex;gap:3px;margin-top:12px;align-items:flex-end}
+.petri-bar{width:8px;border-radius:2px 2px 0 0}
+
+/* Transport */
+.transport-line{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #1a1a1a}
+.transport-badge{font-family:'Share Tech Mono',monospace;font-size:13px;font-weight:600;padding:4px 10px;border-radius:3px;min-width:50px;text-align:center}
+.badge-360{background:#0a4a2e;color:#2ecc71}
+.badge-452{background:#0a2a4a;color:#3498db}
+.badge-pic{background:#1a0a3a;color:#9b59b6}
+.transport-status{font-size:14px;color:#2ecc71}
+.transport-status.delayed{color:#f4721a}
+
+/* System */
+.sys-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #1a1a1a}
+.sys-key{font-family:'Share Tech Mono',monospace;font-size:11px;color:#555;letter-spacing:1px;text-transform:uppercase}
+.sys-val{font-family:'Share Tech Mono',monospace;font-size:14px;color:#e8e8e8}
+.sys-val.warm{color:#f4a03a}
+.sys-val.hot{color:#e74c3c}
+.sys-val.cool{color:#2ecc71}
+.sys-model{font-family:'Share Tech Mono',monospace;font-size:11px;color:#f4721a;margin-top:8px;padding:4px 8px;background:#1a0a00;border:1px solid #f4721a33;border-radius:3px;display:inline-block}
+
+/* News */
+.news-item{padding:10px 0;border-bottom:1px solid #1a1a1a}
+.news-cat{font-family:'Share Tech Mono',monospace;font-size:10px;color:#f4721a88;letter-spacing:1px;text-transform:uppercase}
+.news-headline{font-size:15px;color:#ccc;margin-top:3px;line-height:1.4}
+
+/* Substacks */
+.substack-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #1a1a1a}
+.substack-dot{width:6px;height:6px;border-radius:50%;background:#f4721a;flex-shrink:0}
+.substack-title{font-size:14px;color:#ccc}
+.substack-author{font-size:11px;color:#555}
+</style>
+</head>
+<body>
+<div class="grid">
+  <div class="header">
+    <div>
+      <div class="title">▸ Zoltan Control Surface</div>
+      <div class="date">Saturday 28 February 2026</div>
+    </div>
+    <div class="time" id="clock">11:42</div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">▸ Now Playing</div>
+    <div class="music-art"></div>
+    <div class="music-title">The Artist in the Ambulance</div>
+    <div class="music-artist">Thrice</div>
+    <div class="music-album">The Artist in the Ambulance (2003)</div>
+    <div class="progress-bar"><div class="progress-fill"></div></div>
+    <div class="music-time"><span>2:34</span><span>3:56</span></div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">▸ London</div>
+    <div class="weather-temp">10°</div>
+    <div class="weather-desc">Overcast, clearing by afternoon</div>
+    <div class="weather-details">
+      <div class="weather-detail">WIND <span>12 mph SW</span></div>
+      <div class="weather-detail">RAIN <span>3mm by noon</span></div>
+      <div class="weather-detail">HIGH <span>10°C</span></div>
+      <div class="weather-detail">LOW <span>7°C</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">▸ Petri 🧫</div>
+    <div class="petri-title">"Abyssal phosphorescence"</div>
+    <div class="petri-params">
+      TYPE cyclic · 12 states<br>
+      THRESHOLD 1 · DELAY 200ms<br>
+      FRAMES 300
+    </div>
+    <div class="petri-viz">
+      <div class="petri-bar" style="height:20px;background:#050520"></div>
+      <div class="petri-bar" style="height:28px;background:#0a1040"></div>
+      <div class="petri-bar" style="height:36px;background:#102060"></div>
+      <div class="petri-bar" style="height:42px;background:#184080"></div>
+      <div class="petri-bar" style="height:48px;background:#1a6060"></div>
+      <div class="petri-bar" style="height:52px;background:#208050"></div>
+      <div class="petri-bar" style="height:56px;background:#30a040"></div>
+      <div class="petri-bar" style="height:58px;background:#50c030"></div>
+      <div class="petri-bar" style="height:54px;background:#80d020"></div>
+      <div class="petri-bar" style="height:48px;background:#b0e010"></div>
+      <div class="petri-bar" style="height:40px;background:#d0e800"></div>
+      <div class="petri-bar" style="height:32px;background:#f0f080"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">▸ Transport</div>
+    <div class="transport-line">
+      <div class="transport-badge badge-360">360</div>
+      <div class="transport-status">Good service</div>
+    </div>
+    <div class="transport-line">
+      <div class="transport-badge badge-452">452</div>
+      <div class="transport-status">Good service</div>
+    </div>
+    <div class="transport-line">
+      <div class="transport-badge badge-pic">PICC</div>
+      <div class="transport-status delayed">Minor delays — signal failure at Bounds Green</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">▸ System</div>
+    <div class="sys-row">
+      <div class="sys-key">CPU Temp</div>
+      <div class="sys-val warm" id="cpu-temp">59.8°C</div>
+    </div>
+    <div class="sys-row">
+      <div class="sys-key">Fan</div>
+      <div class="sys-val" id="fan-state">5410 RPM (state 2)</div>
+    </div>
+    <div class="sys-row">
+      <div class="sys-key">CPU</div>
+      <div class="sys-val">2.4 GHz · 4 cores</div>
+    </div>
+    <div class="sys-row">
+      <div class="sys-key">Memory</div>
+      <div class="sys-val" id="mem-usage">8 GB</div>
+    </div>
+    <div class="sys-row">
+      <div class="sys-key">Host</div>
+      <div class="sys-val">zoltan-pi-5</div>
+    </div>
+    <div class="sys-model" id="model-badge">claude-opus-4 · anthropic:max</div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">▸ Headlines</div>
+    <div class="news-item">
+      <div class="news-cat">Iran</div>
+      <div class="news-headline">US & Israel launch massive strikes; Trump calls for regime change</div>
+    </div>
+    <div class="news-item">
+      <div class="news-cat">AI + Defence</div>
+      <div class="news-headline">Anthropic refuses Pentagon; OpenAI signs classified network deal at $730B</div>
+    </div>
+    <div class="news-item">
+      <div class="news-cat">Markets</div>
+      <div class="news-headline">Dow -500, Nasdaq finishes Feb down 3% on AI disruption fears</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">▸ Substacks</div>
+    <div class="substack-item">
+      <div class="substack-dot"></div>
+      <div>
+        <div class="substack-title">Roundup #78: Roboliberalism</div>
+        <div class="substack-author">Noahpinion</div>
+      </div>
+    </div>
+    <div class="substack-item">
+      <div class="substack-dot"></div>
+      <div>
+        <div class="substack-title">Next-Token Predictor Is an AI's Job, Not Its Species</div>
+        <div class="substack-author">Astral Codex Ten</div>
+      </div>
+    </div>
+    <div class="substack-item">
+      <div class="substack-dot"></div>
+      <div>
+        <div class="substack-title">But Are the Wings Wild?</div>
+        <div class="substack-author">Serious Trouble</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent = 
+    now.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit', hour12:false});
+}
+setInterval(updateClock, 1000);
+updateClock();
+</script>
+</body>
+</html>
